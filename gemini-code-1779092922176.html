@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PumpCompute Pro | Custom Palette Edition</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --bg-dark: #023E8A; /* Marian Blue */
+            --bg-gradient-end: #0077B6; /* Honolulu Blue */
+            --accent-blue: #00B4D8; /* Pacific Cyan */
+            --accent-orange: #FF9E00; /* Orange Peel */
+            --accent-pumpkin: #FF6D00; /* Pumpkin */
+            --text: #f8fafc;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top right, var(--bg-dark), #03142c);
+            color: var(--text);
+            margin: 0;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .dashboard {
+            max-width: 1200px;
+            margin: auto;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 25px;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        h1, h2 {
+            background: linear-gradient(to right, var(--accent-orange), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            margin-top: 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: var(--accent-pumpkin);
+            margin-bottom: 15px;
+            box-shadow: 0 0 15px rgba(255, 109, 0, 0.4);
+        }
+
+        /* Input Slider Kustom */
+        .input-group { margin-bottom: 25px; }
+        .control-header { display: flex; justify-content: space-between; font-size: 0.8rem; opacity: 0.8; margin-bottom: 10px; letter-spacing: 0.5px;}
+        .control-header .val-display { color: var(--accent-orange); font-weight: bold; font-size: 0.95rem; }
+        
+        .slider-wrapper { position: relative; display: flex; align-items: center; }
+        
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            height: 8px;
+            border-radius: 4px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid var(--accent-orange);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 158, 0, 0.4);
+            transition: 0.2s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+        .output-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.01);
+            padding: 15px;
+            border-radius: 16px;
+            border-left: 4px solid var(--accent-blue);
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.02);
+        }
+        .stat-item span { display: block; font-size: 0.75rem; opacity: 0.6; }
+        .stat-item strong { font-size: 1.2rem; color: #fff; display: block; margin-top: 4px;}
+
+        .chart-box { height: 280px; margin-top: 10px; }
+
+        /* Panel Animasi Simulasi */
+        .simulation-container {
+            margin-top: 25px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .simulation-title { padding: 12px 20px; font-size: 0.85rem; font-weight: 600; border-bottom: 1px solid var(--glass-border); background: rgba(255,255,255,0.02); }
+        canvas#simCanvas { display: block; width: 100%; height: 180px; }
+
+        @media (max-width: 900px) { .dashboard { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="glass-card">
+        <span class="badge">Pump Simulator v3.0</span>
+        <h1>PumpCompute</h1>
+        
+        <div class="input-group">
+            <div class="control-header">
+                <label>DEBIT AIR</label>
+                <span class="val-display" id="lbl-debit">0.5 m³/s</span>
+            </div>
+            <div class="slider-wrapper">
+                <input type="range" id="debit" min="0.05" max="2.0" step="0.05" value="0.5" oninput="runSimulation()">
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <div class="control-header">
+                <label>HEAD POMPA</label>
+                <span class="val-display" id="lbl-head">30 m</span>
+            </div>
+            <div class="slider-wrapper">
+                <input type="range" id="head" min="5" max="100" step="1" value="30" oninput="runSimulation()">
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <div class="control-header">
+                <label>EFISIENSI POMPA</label>
+                <span class="val-display" id="lbl-efisiensi">75 %</span>
+            </div>
+            <div class="slider-wrapper">
+                <input type="range" id="efisiensi" min="30" max="98" step="1" value="75" oninput="runSimulation()">
+            </div>
+        </div>
+
+        <div class="output-grid">
+            <div class="stat-item">
+                <span>Kebutuhan Daya</span>
+                <strong id="val_kw">0 kW</strong>
+            </div>
+            <div class="stat-item">
+                <span>Kekuatan Mesin</span>
+                <strong id="val_hp">0 HP</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <h2>📊 Analisis & Simulasi Dinamis</h2>
+        <div class="chart-box">
+            <canvas id="mainChart"></canvas>
+        </div>
+        
+        <div class="simulation-container">
+            <div class="simulation-title">⚙️ Live Hydraulic & Mechanical Simulation</div>
+            <canvas id="simCanvas"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+let chartInstance;
+let simCanvas, simCtx;
+let waterOffset = 0;
+
+let currentQ = 0.5;
+let currentH = 30;
+let currentE = 75;
+
+function init() {
+    simCanvas = document.getElementById('simCanvas');
+    simCtx = simCanvas.getContext('2d');
+    simCanvas.width = 750;
+    simCanvas.height = 180;
+    
+    runSimulation();
+    animate();
+}
+
+function runSimulation() {
+    currentQ = parseFloat(document.getElementById('debit').value);
+    currentH = parseFloat(document.getElementById('head').value);
+    currentE = parseFloat(document.getElementById('efisiensi').value);
+
+    document.getElementById('lbl-debit').innerText = currentQ.toFixed(2) + " m³/s";
+    document.getElementById('lbl-head').innerText = currentH + " m";
+    document.getElementById('lbl-efisiensi').innerText = currentE + " %";
+
+    const etaDecimal = currentE / 100;
+    const p_watt = (1000 * 9.81 * currentQ * currentH) / etaDecimal;
+    const p_kw = p_watt / 1000;
+    const p_hp = p_kw * 1.34102;
+
+    document.getElementById('val_kw').innerText = p_kw.toLocaleString('id-ID', {maximumFractionDigits: 1}) + " kW";
+    document.getElementById('val_hp').innerText = p_hp.toLocaleString('id-ID', {maximumFractionDigits: 1}) + " HP";
+
+    updateChart(currentQ, etaDecimal);
+}
+
+function animate() {
+    simCtx.clearRect(0, 0, simCanvas.width, simCanvas.height);
+    
+    waterOffset += currentQ * 3; 
+    
+    let vibration = (100 - currentE) * 0.04;
+    let vibX = (Math.random() - 0.5) * vibration;
+    let vibY = (Math.random() - 0.5) * vibration;
+
+    // 1. Gambar Tanki Suction (Warna disesuaikan ke Honolulu Blue)
+    simCtx.fillStyle = "rgba(255,255,255,0.05)";
+    simCtx.fillRect(30, 90, 100, 70);
+    simCtx.fillStyle = "#0077B6"; 
+    simCtx.fillRect(30, 110, 100, 50);
+    simCtx.fillStyle = "#fff";
+    simCtx.font = "10px Plus Jakarta Sans";
+    simCtx.fillText("RESERVOIR BAWAH", 35, 105);
+
+    // 2. Gambar Jalur Pipa Hidrolik
+    simCtx.lineWidth = 14;
+    simCtx.strokeStyle = "rgba(255,255,255,0.15)";
+    simCtx.lineCap = "round";
+    simCtx.lineJoin = "round";
+    
+    simCtx.beginPath();
+    simCtx.moveTo(100, 130);
+    simCtx.lineTo(220, 130);
+    let targetY = 130 - (currentH * 0.9); 
+    simCtx.lineTo(220, targetY); 
+    simCtx.lineTo(650, targetY);
+    simCtx.stroke();
+
+    // 3. Gambar Aliran Air di dalam Pipa (Pacific Cyan)
+    simCtx.lineWidth = 6;
+    simCtx.strokeStyle = "#00B4D8";
+    simCtx.setLineDash([15, 10]);
+    simCtx.lineDashOffset = -waterOffset;
+    
+    simCtx.beginPath();
+    simCtx.moveTo(100, 130);
+    simCtx.lineTo(220, 130);
+    simCtx.lineTo(220, targetY);
+    simCtx.lineTo(650, targetY);
+    simCtx.stroke();
+    simCtx.setLineDash([]);
+
+    // 4. Struktur Mesin Pompa (Pumpkin)
+    let pumpX = 220 + vibX;
+    let pumpY = 130 + vibY;
+
+    simCtx.fillStyle = "#FF6D00";
+    simCtx.shadowBlur = 15;
+    simCtx.shadowColor = "rgba(255, 109, 0, 0.4)";
+    simCtx.beginPath();
+    simCtx.arc(pumpX, pumpY, 22, 0, Math.PI * 2);
+    simCtx.fill();
+    simCtx.shadowBlur = 0;
+
+    // Poros Tengah
+    simCtx.fillStyle = "#023E8A";
+    simCtx.beginPath();
+    simCtx.arc(pumpX, pumpY, 8, 0, Math.PI * 2);
+    simCtx.fill();
+
+    // Teks Informasi
+    simCtx.fillStyle = "#fff";
+    simCtx.fillText(`Tinggi Dorong Aktual: ${currentH} m`, 240, targetY - 15);
+    simCtx.fillStyle = "rgba(0, 180, 216, 0.4)";
+    simCtx.fillRect(650, targetY - 5, 40, 10);
+
+    requestAnimationFrame(animate);
+}
+
+function updateChart(q, e) {
+    const heads = [10, 30, 50, 70, 90, 110];
+    const dataPoints = heads.map(h => ((1000 * 9.81 * q * h) / e) / 1000);
+
+    if (chartInstance) {
+        chartInstance.data.datasets[0].data = dataPoints;
+        chartInstance.update();
+    } else {
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: heads.map(h => h + 'm'),
+                datasets: [{
+                    label: 'Kurva Kebutuhan Energi Listrik (kW)',
+                    data: dataPoints,
+                    backgroundColor: 'rgba(255, 158, 0, 0.05)',
+                    borderColor: '#FF9E00',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.6)' } },
+                    x: { grid: { display: false }, ticks: { color: 'rgba(255,255,255,0.6)' } }
+                }
+            }
+        });
+    }
+}
+
+window.onload = init;
+</script>
+</body>
+</html>
